@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMA Data Analysis & Financial Projection Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        .form-input, .form-select {
+            width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.375rem;
+            outline: none; transition: all 0.2s; background-color: white; font-size: 0.8125rem;
+        }
+        .form-input:focus, .form-select:focus { border-color: #1e40af; box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1); }
+        .header-gradient { background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); }
+        .hidden { display: none; }
+        .setup-card { background: white; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 2rem; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); }
+        .step-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; }
+        .step-active { color: #1e40af; border-bottom: 2px solid #1e40af; }
+        
+        .tip-box {
+            background-color: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 1rem;
+            border-radius: 0.5rem; font-size: 0.8125rem; display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1.5rem;
+        }
+
+        .table-container { overflow-x: auto; border-radius: 0.5rem; background: white; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background-color: #1e293b; color: white; padding: 0.625rem 0.75rem; text-align: left; font-size: 0.75rem; font-weight: 600; border-right: 1px solid rgba(255,255,255,0.1); }
+        td { padding: 0.375rem 0.75rem; border-bottom: 1px solid #f1f5f9; font-size: 0.8125rem; }
+        
+        .section-header { 
+            background-color: #0f172a; color: white; font-weight: 700; text-transform: uppercase; 
+            letter-spacing: 0.05em; font-size: 0.7rem; padding: 0.5rem 0.75rem; display: flex;
+            justify-content: space-between; align-items: center;
+        }
+        .row-label { font-weight: 500; color: #334155; width: 40%; }
+        .input-number { text-align: right; font-family: monospace; color: #1e293b; }
+
+        .btn-facility {
+            padding: 0.5rem 1rem; border: 1px solid #e2e8f0; border-radius: 0.375rem;
+            font-size: 0.75rem; font-weight: 600; color: #475569; transition: all 0.2s; background: white;
+        }
+        .btn-facility:hover { background: #f1f5f9; border-color: #cbd5e1; }
+
+        .facility-block { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; margin-bottom: 1rem; overflow: hidden; }
+        .facility-header { display: flex; background: #eff6ff; border-bottom: 1px solid #e2e8f0; padding: 0.5rem 1rem; gap: 1rem; }
+        .facility-header > div { font-size: 0.65rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.025em; }
+        .facility-inputs { display: flex; padding: 0.75rem 1rem; gap: 1rem; align-items: center; }
+
+        .btn-add-row { background: #2563eb; color: white; padding: 0.2rem 0.6rem; border-radius: 0.25rem; font-size: 0.65rem; font-weight: 700; margin-left: 0.75rem; }
+        .btn-add-row:hover { background: #1d4ed8; }
+
+        #validation-modal { background-color: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); }
+
+        @media print { .no-print { display: none !important; } body { background: white; } }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <!-- 1. Intro Screen -->
+    <div id="intro-screen" class="max-w-5xl mx-auto my-8 bg-white shadow-2xl rounded-xl overflow-hidden no-print">
+        <header class="header-gradient text-white p-6 flex items-center gap-4">
+            <div class="bg-white/20 p-2 rounded-lg font-bold text-xl">CMA</div>
+            <div>
+                <h1 class="text-2xl font-bold">CMA Data Tool — How to Use</h1>
+                <p class="text-blue-100 text-sm">Credit Monitoring Arrangement • Prepared by JS & Co</p>
+            </div>
+        </header>
+        <div class="p-8">
+            <h2 class="text-blue-800 font-bold uppercase text-sm tracking-widest mb-6">Getting Started — 4 Simple Steps</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+                <div class="bg-blue-50 border border-blue-100 p-5 rounded-xl flex gap-4">
+                    <div class="bg-blue-800 text-white w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold">1</div>
+                    <div><h3 class="font-bold text-slate-800">Entity Setup</h3><p class="text-sm text-slate-600 mt-1">Configure your entity type and reporting units.</p></div>
+                </div>
+                <div class="bg-blue-50 border border-blue-100 p-5 rounded-xl flex gap-4">
+                    <div class="bg-blue-800 text-white w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold">2</div>
+                    <div><h3 class="font-bold text-slate-800">Entity Details</h3><p class="text-sm text-slate-600 mt-1">Enter address, banking, and industry details.</p></div>
+                </div>
+                <div class="bg-blue-50 border border-blue-100 p-5 rounded-xl flex gap-4">
+                    <div class="bg-blue-800 text-white w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold">3</div>
+                    <div><h3 class="font-bold text-slate-800">Credit Lines</h3><p class="text-sm text-slate-600 mt-1">Add facilities and repayment schedules.</p></div>
+                </div>
+                <div class="bg-blue-50 border border-blue-100 p-5 rounded-xl flex gap-4">
+                    <div class="bg-blue-800 text-white w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold">4</div>
+                    <div><h3 class="font-bold text-slate-800">Financial Data</h3><p class="text-sm text-slate-600 mt-1">Input audited data to generate the Excel model.</p></div>
+                </div>
+            </div>
+            <div class="flex flex-col md:flex-row justify-between items-center pt-6 border-t border-slate-200">
+                <label class="flex items-center gap-2 text-sm text-slate-500 cursor-pointer"><input type="checkbox" id="skip-intro" class="w-4 h-4 rounded"> Don't show this again</label>
+                <button onclick="goSetup()" class="bg-blue-700 hover:bg-blue-800 text-white px-8 py-3 rounded-lg font-bold shadow-lg transform hover:scale-105 transition-all">Continue to Setup →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wizard Header -->
+    <div id="wizard-header" class="max-w-6xl mx-auto mt-12 hidden no-print">
+        <div class="flex justify-between border-b border-slate-200 mb-8 px-2">
+            <div id="step1-tab" class="step-label pb-2 transition-all cursor-pointer" onclick="goSetup()">1. Entity Type</div>
+            <div id="step2-tab" class="step-label pb-2 transition-all cursor-pointer" onclick="goDetails()">2. Details</div>
+            <div id="step3-tab" class="step-label pb-2 transition-all cursor-pointer" onclick="goCreditLines()">3. Credit Lines</div>
+            <div id="step4-tab" class="step-label pb-2 transition-all cursor-pointer" onclick="goPeriod()">4. Period</div>
+            <div id="step5-tab" class="step-label pb-2 transition-all cursor-pointer" onclick="goAudited()">5. Audited Figures</div>
+        </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div id="setup-screen" class="max-w-4xl mx-auto hidden no-print">
+        <div class="setup-card">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-4">Entity Mode</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="flex flex-col items-center justify-center p-4 border-2 rounded-xl cursor-pointer transition-all border-slate-200 has-[:checked]:border-blue-700 has-[:checked]:bg-blue-50">
+                            <input type="radio" name="entity_mode" value="New Entity" class="sr-only" checked>
+                            <span class="text-sm font-bold">New Entity</span>
+                        </label>
+                        <label class="flex flex-col items-center justify-center p-4 border-2 rounded-xl cursor-pointer transition-all border-slate-200 has-[:checked]:border-blue-700 has-[:checked]:bg-blue-50">
+                            <input type="radio" name="entity_mode" value="Existing Entity" class="sr-only">
+                            <span class="text-sm font-bold">Existing Entity</span>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-4">Reporting Unit</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="flex flex-col items-center justify-center p-4 border-2 rounded-xl cursor-pointer transition-all border-slate-200 has-[:checked]:border-blue-700 has-[:checked]:bg-blue-50">
+                            <input type="radio" name="reporting_unit" value="In Lakhs" class="sr-only" checked>
+                            <span class="text-sm font-bold">In Lakhs</span>
+                        </label>
+                        <label class="flex flex-col items-center justify-center p-4 border-2 rounded-xl cursor-pointer transition-all border-slate-200 has-[:checked]:border-blue-700 has-[:checked]:bg-blue-50">
+                            <input type="radio" name="reporting_unit" value="In Crores" class="sr-only">
+                            <span class="text-sm font-bold">In Crores</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-bold text-slate-700 mb-3">Entity / Borrower Type</label>
+                    <select id="borrower_type" class="form-select font-semibold text-slate-800">
+                        <option>Pvt Ltd / Ltd Company</option><option>Partnership Firm</option><option>LLP</option><option>Proprietorship</option><option>Trust / Society</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-between mt-12">
+                <button onclick="resetAll()" class="text-red-600 font-bold hover:bg-red-50 px-6 py-2 rounded-lg transition">Reset All</button>
+                <div class="flex gap-4">
+                    <button onclick="goIntro()" class="text-slate-400 font-semibold px-4">Back</button>
+                    <button onclick="goDetails()" class="bg-blue-700 hover:bg-blue-800 text-white px-12 py-3 rounded-xl font-bold shadow-xl">Next: Details →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Details -->
+    <div id="details-screen" class="max-w-4xl mx-auto hidden no-print">
+        <div class="setup-card">
+            <div class="space-y-6">
+                <div class="grid grid-cols-1 gap-6">
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Entity Name *</label><input type="text" id="inp_entity_name" class="form-input" placeholder="M/s Example Traders"></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Registered Address</label><input type="text" id="inp_address" class="form-input" placeholder="Full Registered Address"></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">City</label><input type="text" id="inp_city" class="form-input"></div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">State / UT</label>
+                        <select id="inp_state" class="form-select">
+                            <option value="">-- Select State --</option>
+                            <optgroup label="States">
+                                <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option>
+                            </optgroup>
+                            <optgroup label="UTs">
+                                <option>Andaman and Nicobar</option><option>Chandigarh</option><option>Dadra and Nagar Haveli</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Lakshadweep</option><option>Puducherry</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">PAN</label><input type="text" id="inp_pan" class="form-input" placeholder="ABCDE1234F"></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">GST No.</label><input type="text" id="inp_gst" class="form-input"></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">CIN / Registration No.</label><input type="text" id="inp_cin" class="form-input"></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Year of Establishment</label><input type="number" id="inp_year" class="form-input"></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Promoter Name</label><input type="text" id="inp_promoter" class="form-input"></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Contact No.</label><input type="text" id="inp_contact" class="form-input"></div>
+                </div>
+                <div class="pt-6 border-t">
+                    <h3 class="text-xs font-bold text-blue-800 uppercase mb-4">Banking & Industry</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div><label class="block text-[11px] font-bold text-slate-500 uppercase mb-2">Bank / Branch *</label><input type="text" id="inp_bank" class="form-input"></div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-2">Industry / Nature of Business *</label>
+                            <select id="inp_industry" class="form-select" onchange="toggleOtherIndustry()">
+                                <option value="">-- Select Industry --</option>
+                                <optgroup label="Manufacturing">
+                                    <option>Jewellery Manufacturing</option><option>Textiles & Garments</option><option>Food Processing</option>
+                                    <option>Pharmaceuticals</option><option>Chemicals & Plastics</option><option>Engineering & Auto Parts</option>
+                                    <option>Construction Materials</option><option>Electronics Manufacturing</option><option>Steel & Metal Fabrication</option>
+                                    <option>Paper & Packaging</option>
+                                </optgroup>
+                                <optgroup label="Trading">
+                                    <option>General Trading / Distribution</option><option>Agri Commodity Trading</option><option>FMCG Distribution</option>
+                                </optgroup>
+                                <optgroup label="Services">
+                                    <option>IT / Software Services</option><option>Hospitality & Hotels</option><option>Transport & Logistics</option>
+                                    <option>Healthcare & Clinics</option><option>Education & Training</option><option>Construction & Real Estate</option>
+                                    <option>Retail</option>
+                                </optgroup>
+                                <option value="Other">Other (specify below)</option>
+                            </select>
+                        </div>
+                        <div id="other_industry_container" class="md:col-span-2 hidden">
+                            <label class="block text-[11px] font-bold text-blue-600 uppercase mb-2">Specify Your Industry / Business Type *</label>
+                            <input type="text" id="inp_industry_custom" class="form-input border-blue-200" placeholder="e.g. Fintech, Organic Farming, etc.">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-between mt-12 pt-6 border-t">
+                <button onclick="goSetup()" class="bg-slate-100 px-6 py-2 rounded-lg font-bold transition">← Back</button>
+                <div class="flex gap-4">
+                    <button onclick="resetAll()" class="text-red-500 font-bold px-4">Reset All</button>
+                    <button onclick="goCreditLines()" class="bg-blue-700 hover:bg-blue-800 text-white px-12 py-3 rounded-xl font-bold shadow-xl">Next →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Credit Lines -->
+    <div id="credit-screen" class="max-w-5xl mx-auto hidden no-print">
+        <div class="setup-card">
+            <div class="tip-box"><span class="text-lg">💡</span><p><b>Add facilities with exact columns.</b> Each type displays dynamic fields for Tenure, Moratorium, and Dates.</p></div>
+            <div id="facilities-container" class="mb-8"></div>
+            <div class="flex flex-wrap gap-2 mb-12">
+                <button onclick="addFacility('CC / OD')" class="btn-facility">+ CC / OD Limit</button>
+                <button onclick="addFacility('DLOD')" class="btn-facility">+ DLOD</button>
+                <button onclick="addFacility('Term Loan')" class="btn-facility">+ Term Loan</button>
+                <button onclick="addFacility('WCDL')" class="btn-facility">+ WCDL</button>
+                <button onclick="addFacility('BG / LC')" class="btn-facility">+ BG / LC</button>
+            </div>
+            <div class="flex justify-between mt-6 pt-6 border-t">
+                <button onclick="goDetails()" class="bg-slate-100 px-6 py-2 rounded-lg font-bold shadow-sm">← Back</button>
+                <button onclick="goPeriod()" class="bg-blue-700 text-white px-12 py-3 rounded-xl font-bold shadow-xl">Next →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 4: Period -->
+    <div id="period-screen" class="max-w-4xl mx-auto hidden no-print">
+        <div class="setup-card">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div><label class="block text-[11px] font-bold text-slate-500 uppercase mb-2">Base FY</label><select id="base_fy" class="form-select font-medium"><option value="2021-22">FY 2021-22</option><option value="2022-23">FY 2022-23</option><option value="2023-24" selected>FY 2023-24</option></select></div>
+                <div><label class="block text-[11px] font-bold text-slate-500 uppercase mb-2">Audited Years</label><select id="audited_years" class="form-select font-medium"><option value="0">None</option><option value="1">1 Year</option><option value="2">2 Years</option><option value="3" selected>3 Years</option><option value="5">5 Years</option></select></div>
+                <div><label class="block text-[11px] font-bold text-slate-500 uppercase mb-2">Projected Years</label><select id="projected_years" class="form-select font-medium"><option value="1">1 Year</option><option value="3">3 Years</option><option value="5" selected>5 Years</option><option value="7">7 Years</option></select></div>
+                <div><label class="block text-[11px] font-bold text-slate-500 uppercase mb-2">Label</label><select id="projected_label" class="form-select font-medium"><option value="Estimated">Estimated</option><option value="Projected" selected>Projected</option></select></div>
+            </div>
+            <div class="flex justify-between mt-12 pt-8 border-t">
+                <button onclick="goCreditLines()" class="bg-slate-100 px-6 py-2 rounded-lg font-bold">← Back</button>
+                <button onclick="goAudited()" class="bg-blue-700 text-white px-12 py-3 rounded-xl font-bold shadow-xl">Next →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 5: Audited Figures (Strict Sections) -->
+    <div id="audited-screen" class="max-w-full mx-auto hidden no-print px-4">
+        <div class="setup-card">
+            <div class="tip-box"><span class="text-red-600 mt-1 text-lg">📌</span><p>Enter historical figures exactly as per audited reports. Columns like 2024(A) represent direct actual figures.</p></div>
+            <div class="table-container border border-slate-200">
+                <table id="audited-table"><thead><tr id="audited-header-row"></tr></thead><tbody id="audited-body"></tbody></table>
+            </div>
+            <div class="flex justify-between mt-8 pt-8 border-t">
+                <button onclick="goPeriod()" class="bg-slate-100 px-8 py-2 rounded-lg font-bold transition">← Back</button>
+                <div class="flex gap-4">
+                    <button onclick="resetAll()" class="text-red-500 font-bold px-4">Reset All</button>
+                    <button onclick="validateAndLaunch()" class="bg-blue-900 hover:bg-black text-white px-12 py-3 rounded-xl font-bold shadow-xl transition-all">Launch Model ▶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Validation Modal -->
+    <div id="validation-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="p-6">
+                <div class="flex items-center gap-3 mb-4 text-red-600 font-bold"><h3 class="text-lg">Incomplete Data</h3></div>
+                <ul id="error-list" class="space-y-3 mb-8 text-sm text-slate-700"></ul>
+                <button onclick="closeValidationModal()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl">OK, I'll fix it</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Final Dashboard -->
+    <div id="main-tool" class="max-w-full mx-auto hidden p-4 md:p-8">
+        <header class="header-gradient text-white p-8 rounded-t-xl shadow-lg flex justify-between items-center">
+            <div><h1 class="text-2xl font-bold tracking-tight">CMA Model Dashboard</h1><p id="disp_header_name" class="text-blue-100 text-sm font-medium">Ready for Export</p></div>
+            <div class="flex gap-4">
+                <button onclick="downloadExcel()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-bold shadow-lg transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Download Excel (.xlsx)
+                </button>
+                <button onclick="goSetup()" class="bg-white/10 px-4 py-2 rounded-lg border border-white/20 text-sm">Edit Inputs</button>
+            </div>
+        </header>
+        <main class="bg-white p-10 shadow-xl rounded-b-xl border border-slate-200 text-center py-20">
+            <div class="w-20 h-20 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">Report Generated</h2>
+            <p class="text-slate-500 max-w-lg mx-auto">Model processed successfully. Download the bank-ready Excel report.</p>
+        </main>
+    </div>
+
+    <script>
+        let facilities = [];
+        let customRows = { "P&L — COST OF PRODUCTION": [], "P&L — GA&S EXPENSES": [] };
+
+        const SECTIONS = {
+            "P&L — INCOME": [
+                "Domestic Sales", "Export Sales", "Less: Excise Duty", 
+                "other inc-interest income", "other inc- agricultural income", 
+                "other inc-incurence claim", "other operating income (a)", "other income (b)"
+            ],
+            "P&L — COST OF PRODUCTION": [
+                "Raw Materials - Indigenous", "Raw Materials - Imported", 
+                "Stores and Consumables - Indigenous", "Stores and Consumables - Imported",
+                "Power & Fuel", "processing charges", "freigth inward", "sub- contracting", "other direct exp",
+                "Opening WIP Stock (first year only)", "Closing WIP Stock", 
+                "Opening Finished Goods Stock (first year only)", "Closing Finished Goods Stock"
+            ],
+            "P&L — GA&S EXPENSES": ["Employee Benefit Expenses", "Selling & Marketing Exp", "Rent, Rates & Taxes", "Admin Overheads", "Repairs & Maintenance (Machinery)"],
+            "P&L — FINANCE & TAX": [
+                "Finance — Term Loan Interest", "Finance — WC Interest", 
+                "non-operating income (1)", "non-operating income (2)",
+                "non-operating expense (1)", "non-operating expense (2)",
+                "Provision for Taxes", "equity dividend and dividend tax"
+            ],
+            "BALANCE SHEET — LIABILITIES": [
+                "CC/OD - from Applicant Bank", "CC/OD - from Other Banks", "Trade Creditors - Indigenous", "Trade Creditors - Import",
+                "Advance from Customers / Dealers", "Provision for Taxation (BS)", "Dividend Payable", "Other Statutory Liabilities (w/in 1yr)",
+                "TL Instalments due w/in 1 year", "Other Current Liabilities & Provisions", "Term Loans (repayable after 1yr)",
+                "Debentures / Preference Shares (after 1yr)", "Unsecured Loans (Long-term)", "Deferred Tax Liability (net)",
+                "Other Term Liabilities", "Capital / Paid-up Share Capital", "General Reserve", "Revaluation Reserve",
+                "Other Reserves", "P&L Surplus (+) / Deficit (-)", "Share Premium", "Capital Redemption Reserve", "Drawings"
+            ],
+            "BALANCE SHEET — ASSETS (CURRENT)": [
+                "Cash & Bank Balances", "Investments - Govt / Trustee Securities", "Investments - Fixed Deposits",
+                "Receivables - Domestic (incl. BP/BD)", "Receivables - Export", "Instalments of Deferred Receivables (1yr)",
+                "Inventory - RM Imported", "Inventory - RM Indigenous", "Inventory - WIP Stock", "Inventory - Finished Goods Stock",
+                "Inventory - Goods in Transit", "Inventory - Cons. Spares Imported", "Inventory - Cons. Spares Indigenous",
+                "Advances to Suppliers (RM/Spares)", "Advance Payment of Taxes", "Other CA - Interest & Others",
+                "Other CA - Short Term Loans & Advances", "Other CA - Other Current Assets"
+            ],
+            "BALANCE SHEET — ASSETS (FIXED / NON-CURRENT)": [
+                "Fixed Assets - Gross Block", 
+                "Fixed Assets - Accumulated Depreciation to Date", 
+                "NCA - Investments in Subsidiary / Affiliates", 
+                "NCA - Other Investments", 
+                "NCA - Advances to Suppliers of Capital Goods", 
+                "NCA - Deferred Receivables (+1yr)", 
+                "NCA - Security / Tender Deposits", 
+                "NCA - Receivables Exceeding 1 year", 
+                "NCA - Other Non-Current Assets (incl. dues from directors)", 
+                "Intangible Assets (Goodwill, Patents, Prelim Exp)", 
+                "Capital Work in Progress (CWIP)"
+            ]
+        };
+
+        function hideAll() { 
+            document.querySelectorAll('#intro-screen, #setup-screen, #details-screen, #credit-screen, #period-screen, #audited-screen, #main-tool, #wizard-header').forEach(el => el.classList.add('hidden')); 
+            document.querySelectorAll('.step-label').forEach(el => el.classList.remove('step-active')); 
+        }
+        function goIntro() { hideAll(); document.getElementById('intro-screen').classList.remove('hidden'); }
+        function goSetup() { hideAll(); document.getElementById('wizard-header').classList.remove('hidden'); document.getElementById('setup-screen').classList.remove('hidden'); document.getElementById('step1-tab').classList.add('step-active'); window.scrollTo(0,0); }
+        function goDetails() { hideAll(); document.getElementById('wizard-header').classList.remove('hidden'); document.getElementById('details-screen').classList.remove('hidden'); document.getElementById('step2-tab').classList.add('step-active'); window.scrollTo(0,0); }
+        function goCreditLines() { hideAll(); document.getElementById('wizard-header').classList.remove('hidden'); document.getElementById('credit-screen').classList.remove('hidden'); document.getElementById('step3-tab').classList.add('step-active'); renderFacilities(); window.scrollTo(0,0); }
+        function goPeriod() { hideAll(); document.getElementById('wizard-header').classList.remove('hidden'); document.getElementById('period-screen').classList.remove('hidden'); document.getElementById('step4-tab').classList.add('step-active'); window.scrollTo(0,0); }
+        function goAudited() { hideAll(); document.getElementById('wizard-header').classList.remove('hidden'); document.getElementById('audited-screen').classList.remove('hidden'); document.getElementById('step5-tab').classList.add('step-active'); renderAuditedTable(); window.scrollTo(0,0); }
+
+        function toggleOtherIndustry() { 
+            const industry = document.getElementById('inp_industry').value; 
+            const container = document.getElementById('other_industry_container');
+            container.classList.toggle('hidden', industry !== 'Other'); 
+        }
+        
+        function addFacility(type) { facilities.push({ type, amount: 0, rate: 10.5, tenure: 60, morat: 0, date: '' }); renderFacilities(); }
+        function removeFacility(i) { facilities.splice(i, 1); renderFacilities(); }
+        
+        function renderFacilities() {
+            const container = document.getElementById('facilities-container');
+            container.innerHTML = facilities.length ? '' : '<div class="text-center py-12 text-slate-300 border-2 border-dashed rounded-xl">No facilities added.</div>';
+            facilities.forEach((f, idx) => {
+                const block = document.createElement('div');
+                block.className = 'facility-block';
+                let h = `<div class="w-48">Facility Type</div><div class="flex-1">Amount (Lakhs)</div><div class="w-24">Rate % P.A.</div>`;
+                let i = `<div class="w-48 font-bold">${f.type}</div>
+                    <div class="flex-1"><input type="number" class="form-input text-right" value="${f.amount}" oninput="facilities[${idx}].amount=this.value"></div>
+                    <div class="w-24"><input type="number" class="form-input text-right" value="${f.rate}" oninput="facilities[${idx}].rate=this.value"></div>`;
+                
+                if (f.type === 'Term Loan' || f.type === 'WCDL') {
+                    h += `<div class="w-24">Tenure</div><div class="w-24">Morat.</div><div class="w-48">Disb. Date</div>`;
+                    i += `<div class="w-24"><input type="number" class="form-input" value="${f.tenure}" oninput="facilities[${idx}].tenure=this.value"></div>
+                        <div class="w-24"><input type="number" class="form-input" value="${f.morat}" oninput="facilities[${idx}].morat=this.value"></div>
+                        <div class="w-48"><input type="date" class="form-input" value="${f.date}" oninput="facilities[${idx}].date=this.value"></div>`;
+                } else if (f.type === 'DLOD') {
+                    h += `<div class="w-24">Tenure</div><div class="w-48">Sanction Date</div>`;
+                    i += `<div class="w-24"><input type="number" class="form-input" value="${f.tenure}" oninput="facilities[${idx}].tenure=this.value"></div>
+                        <div class="w-48"><input type="date" class="form-input" value="${f.date}" oninput="facilities[${idx}].date=this.value"></div>`;
+                } else if (f.type === 'CC / OD') {
+                    h += `<div class="w-48">Disbursement Date</div>`;
+                    i += `<div class="w-48"><input type="date" class="form-input" value="${f.date}" oninput="facilities[${idx}].date=this.value"></div>`;
+                }
+
+                block.innerHTML = `<div class="facility-header">${h}<div class="w-8"></div></div><div class="facility-inputs">${i}<button onclick="removeFacility(${idx})" class="text-red-500 font-bold px-2">×</button></div>`;
+                container.appendChild(block);
+            });
+        }
+
+        function addCustomRow(sec) { customRows[sec].push({ id: Date.now(), name: '', projection: '% Sales' }); renderAuditedTable(); }
+        function removeCustomRow(sec, i) { customRows[sec].splice(i, 1); renderAuditedTable(); }
+
+        function renderAuditedTable() {
+            const count = parseInt(document.getElementById('audited_years').value);
+            const baseYear = parseInt('20' + document.getElementById('base_fy').value.split('-')[1]);
+            document.getElementById('audited-header-row').innerHTML = '<th>Line Item</th>' + Array.from({length:count}, (_,i)=> `<th class="w-32 text-center">${baseYear-i}(A)</th>`).join('');
+            const body = document.getElementById('audited-body');
+            body.innerHTML = '';
+            Object.entries(SECTIONS).forEach(([title, items]) => {
+                const addBtn = (title.includes('COST') || title.includes('GA&S')) ? `<button class="btn-add-row" onclick="addCustomRow('${title}')">+ Add Row</button>` : "";
+                body.innerHTML += `<tr><td colspan="${count+1}" class="section-header"><span>${title}</span>${addBtn}</td></tr>`;
+                items.forEach(item => {
+                    let cells = Array.from({length:count}, ()=> `<td><input type="number" class="form-input input-number ${item.includes('Sales')?'sales-input':''}" placeholder="0.00"></td>`).join('');
+                    body.innerHTML += `<tr><td class="row-label">${item}</td>${cells}</tr>`;
+                });
+                if (customRows[title]) {
+                    customRows[title].forEach((row, rIdx) => {
+                        let cells = Array.from({length:count}, ()=> `<td><input type="number" class="form-input input-number"></td>`).join('');
+                        body.innerHTML += `<tr><td class="p-2"><div class="flex items-start gap-2"><button onclick="removeCustomRow('${title}', ${rIdx})" class="text-red-400 font-bold px-1 hover:text-red-600 mt-1">×</button><div class="flex-1 space-y-1"><input type="text" class="form-input bg-yellow-50" placeholder="Expense name..." value="${row.name}" oninput="customRows['${title}'][${rIdx}].name=this.value"><select class="form-select text-[9px] h-5 py-0" onchange="customRows['${title}'][${rIdx}].projection=this.value"><option value="% Sales" ${row.projection==='% Sales'?'selected':''}>Sales%</option><option value="Growth%" ${row.projection==='Growth%'?'selected':''}>Growth%</option><option value="Manual" ${row.projection==='Manual'?'selected':''}>Manual</option></select></div></div></td>${cells}</tr>`;
+                    });
+                }
+            });
+        }
+
+        function validateAndLaunch() {
+            const name = document.getElementById('inp_entity_name').value.trim();
+            const bank = document.getElementById('inp_bank').value.trim();
+            let errs = [];
+            if (!name) errs.push("Entity Name is required.");
+            if (!bank) errs.push("Applicant Bank is required.");
+            if (errs.length) {
+                const list = document.getElementById('error-list'); list.innerHTML = errs.map(e => `<li>• ${e}</li>`).join('');
+                document.getElementById('validation-modal').classList.remove('hidden');
+                return;
+            }
+            startTool();
+        }
+
+        function closeValidationModal() { document.getElementById('validation-modal').classList.add('hidden'); }
+        function startTool() { hideAll(); document.getElementById('disp_header_name').innerText = document.getElementById('inp_entity_name').value; document.getElementById('main-tool').classList.remove('hidden'); window.scrollTo(0,0); }
+
+        function downloadExcel() {
+            const wb = XLSX.utils.book_new();
+            let finalIndustry = document.getElementById('inp_industry').value;
+            if (finalIndustry === 'Other') finalIndustry = document.getElementById('inp_industry_custom').value || 'Other';
+            const faceData = [["CMA DATA - CREDIT MONITORING ARRANGEMENT"], [], ["ENTITY DETAILS"], ["Entity Name", document.getElementById('inp_entity_name').value], ["PAN", document.getElementById('inp_pan').value], ["GST", document.getElementById('inp_gst').value], ["CIN", document.getElementById('inp_cin').value], [], ["BANKING"], ["Applicant Bank", document.getElementById('inp_bank').value], ["Industry", finalIndustry]];
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(faceData), "Face Sheet");
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(document.getElementById('audited-table')), "Audited Data");
+            XLSX.writeFile(wb, `CMA_Report_${document.getElementById('inp_entity_name').value.replace(/\s+/g,'_')}.xlsx`);
+        }
+
+        window.onload = () => { if (localStorage.getItem('skipCmaIntro') === 'true') goSetup(); else goIntro(); };
+    </script>
+</body>
+</html>
